@@ -1,0 +1,22 @@
+---
+description: COSQUA agent harness — delegation, skills, git policy, harness maintenance (Cursor + Claude)
+alwaysApply: true
+---
+
+# Harnais agent COSQUA
+
+Lire [HARNESS.md](../../HARNESS.md) (harnais) et [AGENTS.md](../../AGENTS.md) (stack, commandes, conventions).
+
+## Délégation
+
+Les **tâches simples** (recherche de fichiers, lint, format, tests ciblés, traductions) vont à des **modèles plus légers mais suffisants** ou au sous-agent `explore`. Le modèle principal reste pour l'architecture, la sécurité (auth, permissions), le schéma Prisma et les changements transverses.
+
+Skills : `agents/skills/` (aussi chargés via `.cursor/skills`) — `cosqua-app`, `delegate-tasks`, `harness-sync`, `no-git-writes`.
+
+## Git (interdit)
+
+**Aucune commande git/gh en écriture** : pas de `commit`, `push`, `add`, rebase, merge… Lecture seule (`status`, `diff`, `log`). L'agent peut proposer un message et des commandes sans les exécuter. Skill `no-git-writes`, hook `git-no-write.sh`.
+
+## Après modification de code
+
+Si un fichier structurant change (`package.json`, Makefile, docker, `.env.example`, schéma Prisma, auth, permissions), appliquer le skill **harness-sync** avec [agents/harness-manifest.json](../../agents/harness-manifest.json). Ne pas ignorer les rappels du hook `harness-sync-check`.

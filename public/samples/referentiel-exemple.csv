@@ -1,0 +1,15 @@
+public_id,name,description,tags
+ACC-1,Les images porteuses d'information ont une alternative textuelle,"Chaque image qui transmet une information possède un attribut `alt` pertinent ; les images décoratives ont un `alt` vide.","Accessibilité,Contenu"
+ACC-2,Les contrastes de texte sont suffisants,Le rapport de contraste entre le texte et son arrière-plan est d'au moins 4.5:1 (3:1 pour les grands textes).,"Accessibilité,Design"
+ACC-3,La navigation au clavier est complète,"Tous les éléments interactifs sont atteignables et utilisables au clavier, avec un focus visible.","Accessibilité,Navigation"
+ACC-4,Les champs de formulaire ont une étiquette,Chaque champ est associé à un `label` explicite ou à un nom accessible.,"Accessibilité,Formulaires"
+ACC-5,La langue de la page est déclarée,L'attribut `lang` de l'élément `html` correspond à la langue du contenu.,Accessibilité
+SEC-1,Les communications sont chiffrées,Le site est servi exclusivement en HTTPS avec HSTS activé.,"Sécurité,Infrastructure"
+SEC-2,Les mots de passe sont stockés de façon sûre,"Les mots de passe sont hachés avec un algorithme adapté (bcrypt, scrypt ou Argon2) et un sel.",Sécurité
+SEC-3,Les dépendances sont maintenues à jour,Un outil surveille les vulnérabilités connues des dépendances et les correctifs sont appliqués rapidement.,"Sécurité,Maintenance"
+SEC-4,Les en-têtes de sécurité HTTP sont configurés,"Content-Security-Policy, X-Content-Type-Options et Referrer-Policy sont définis.","Sécurité,Infrastructure"
+PERF-1,Les images sont optimisées,"Les images sont compressées, servies dans un format moderne et dimensionnées selon l'affichage.","Performance,Contenu"
+PERF-2,Les ressources statiques sont mises en cache,Les fichiers statiques versionnés sont servis avec un en-tête de cache long.,"Performance,Infrastructure"
+PERF-10,Le temps de chargement initial est maîtrisé,Le Largest Contentful Paint reste inférieur à 2.5 s sur une connexion mobile moyenne.,Performance
+ECO-1,Les traitements inutiles sont évités,Aucune requête ni calcul n'est déclenché sans besoin de l'utilisateur (pas de polling superflu).,"Écoconception,Performance"
+ECO-2,Les données collectées sont minimisées,Seules les données nécessaires au service sont collectées et conservées pour une durée définie.,"Écoconception,RGPD"
