@@ -1,9 +1,9 @@
 name: Release
 
-# Builds and publishes the production images once CI has passed on main,
-# then asks kolok/kimsufi-infra to deploy them (only if INFRA_DISPATCH_TOKEN is set).
-#   ghcr.io/<owner>/cosqua          Next.js standalone server (`runner` target, port 3000)
-#   ghcr.io/<owner>/cosqua-migrate  migrations + seed, run once before each deploy (`migrate` target)
+# Builds and publishes the production image once CI has passed on main,
+# then asks kolok/kimsufi-infra to deploy it (only if INFRA_DISPATCH_TOKEN is set).
+#   ghcr.io/<owner>/cosqua  Next.js standalone server (`runner` target, port 3000);
+#                           applies pending Prisma migrations at startup (no seed)
 on:
   workflow_run:
     workflows: [CI]
@@ -65,29 +65,13 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Migration image
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          target: migrate
-          platforms: linux/amd64
-          push: true
-          tags: |
-            ${{ env.IMAGE }}-migrate:${{ steps.sha.outputs.sha }}
-            ${{ env.IMAGE }}-migrate:latest
-          labels: |
-            service=cosqua-migrate
-            org.opencontainers.image.source=https://github.com/${{ github.repository }}
-            org.opencontainers.image.revision=${{ steps.sha.outputs.sha }}
-          cache-from: type=gha
-
       - name: Trigger deployment
         env:
           GH_TOKEN: ${{ secrets.INFRA_DISPATCH_TOKEN }}
           SHA: ${{ steps.sha.outputs.sha }}
         run: |
           if [ -z "$GH_TOKEN" ]; then
-            echo "INFRA_DISPATCH_TOKEN not set: images published, no deployment triggered."
+            echo "INFRA_DISPATCH_TOKEN not set: image published, no deployment triggered."
             exit 0
           fi
           gh api repos/kolok/kimsufi-infra/dispatches \

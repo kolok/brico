@@ -38,8 +38,8 @@ and an AI assistant (multi-provider, configured per organization).
 | Production in Docker       | `make docker-up` / `make docker-down`                                             |
 
 CI (`.github/workflows/ci.yml`): `verify` (format, lint, typecheck, unit tests, audit) then `e2e` (Postgres 17,
-migrations + drift check, seed, Playwright). `release.yml` publishes the `cosqua` / `cosqua-migrate` images to
-GHCR after a green CI on `main`. Dependabot groups updates by stack (`.github/dependabot.yml`).
+migrations + drift check, seed, Playwright). `release.yml` publishes the `cosqua` image to
+GHCR after a green CI on `main`; it applies pending migrations at startup (no seed). Dependabot groups updates by stack (`.github/dependabot.yml`).
 
 Project skills (`agents/skills/`, exposed as `.claude/skills` and `.cursor/skills`): start with
 `cosqua-overview`, which indexes one skill per area (Next.js, auth/permissions, data, UI, i18n, AI, import,

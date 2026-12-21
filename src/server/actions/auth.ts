@@ -1,6 +1,7 @@
 "use server";
 
 import { createHash, randomBytes } from "node:crypto";
+import { headers } from "next/headers";
 import { AuthError } from "next-auth";
 import { z } from "zod";
 import { signIn, signOut } from "@/auth";
@@ -11,6 +12,20 @@ import { emailSchema, passwordSchema } from "@/lib/schemas";
 import { sendMail } from "@/lib/mail";
 
 const RESET_TTL_MS = 60 * 60 * 1000;
+
+/**
+ * Public URL for links sent by email. AUTH_URL when set; otherwise the host the
+ * request came in on, so the app can be served on several domains (in production
+ * the reverse proxy only routes its configured hosts, so Host cannot be forged).
+ */
+async function publicBaseUrl(): Promise<string> {
+  if (process.env.AUTH_URL) return process.env.AUTH_URL.replace(/\/$/, "");
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  if (!host) return "http://localhost:3000";
+  const proto = h.get("x-forwarded-proto")?.split(",")[0].trim() ?? "http";
+  return `${proto}://${host}`;
+}
 
 function safeCallback(url: string | undefined): string {
   return url && url.startsWith("/") && !url.startsWith("//") ? url : "/dashboard";
@@ -94,7 +109,7 @@ export async function forgotPasswordAction(
         expiresAt: new Date(Date.now() + RESET_TTL_MS),
       },
     });
-    const base = process.env.AUTH_URL ?? "http://localhost:3000";
+    const base = await publicBaseUrl();
     await sendMail({
       to: email,
       subject: "COSQUA — password reset",

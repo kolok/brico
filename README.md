@@ -81,8 +81,8 @@ indexés.
   tests unitaires, audit des dépendances), puis job `e2e` sur Postgres 17 (migrations, détection de migration
   manquante, seed, Playwright).
 - [`release.yml`](.github/workflows/release.yml) : après une CI verte sur `main` (ou à la main), construit et
-  publie sur GHCR `ghcr.io/<owner>/cosqua` (serveur) et `ghcr.io/<owner>/cosqua-migrate` (migrations + seed),
-  taggées par SHA et `latest`. Si le secret `INFRA_DISPATCH_TOKEN` est défini, demande ensuite le déploiement à
+  publie sur GHCR `ghcr.io/<owner>/cosqua`, taggée par SHA et `latest`. Au démarrage, le conteneur applique
+  les migrations en attente (`prisma migrate deploy`) avant de lancer le serveur ; le seed n'y est pas. Si le secret `INFRA_DISPATCH_TOKEN` est défini, demande ensuite le déploiement à
   `kolok/kimsufi-infra` (événement `deploy-cosqua`).
 
 Architecture, conventions et dépannage : [AGENTS.md](AGENTS.md). Harnais pour agents IA (Claude Code,
