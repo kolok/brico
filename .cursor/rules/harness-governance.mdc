@@ -11,7 +11,7 @@ Lire [HARNESS.md](../../HARNESS.md) (harnais) et [AGENTS.md](../../AGENTS.md) (s
 
 Les **tâches simples** (recherche de fichiers, lint, format, tests ciblés, traductions) vont à des **modèles plus légers mais suffisants** ou au sous-agent `explore`. Le modèle principal reste pour l'architecture, la sécurité (auth, permissions), le schéma Prisma et les changements transverses.
 
-Skills : `agents/skills/` (aussi chargés via `.cursor/skills`) — `cosqua-app`, `delegate-tasks`, `harness-sync`, `no-git-writes`.
+Skills : `agents/skills/` (aussi chargés via `.cursor/skills` et `.claude/skills`). Commencer par `cosqua-overview`, qui indexe les skills par domaine (`cosqua-nextjs`, `cosqua-auth-permissions`, `cosqua-data`, `cosqua-ui`, `cosqua-i18n`, `cosqua-ai`, `cosqua-import`, `cosqua-testing`) ; transverses : `delegate-tasks`, `harness-sync`, `no-git-writes`.
 
 ## Git (interdit)
 

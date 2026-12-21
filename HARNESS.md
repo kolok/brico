@@ -21,18 +21,24 @@ Le harnais est **autonome** : tous les chemins sont relatifs à ce dossier, qui 
 | `gh pr view`, `gh run list`                                           | `gh pr create`, `gh repo create`, `gh release create`                   |
 
 - **Cursor** : le hook `beforeShellExecution` (`.cursor/hooks/git-no-write.sh`) bloque ces commandes.
-- **Claude Code** : `.claude/settings.json` les refuse ; la règle s'applique aussi sans hook — ne pas la contourner.
+- **Claude Code** : `.claude/settings.json` les refuse (`permissions.deny`) et le hook `PreToolUse` `.claude/hooks/git-guard.mjs` les bloque n'importe où dans la ligne de commande — ne pas contourner.
+- **Humains** : le hook git `pre-commit` (husky + lint-staged, activé par `pnpm install`) formate et lint les fichiers indexés.
 
 Si l'utilisateur veut versionner : proposer le message de commit et les commandes à lancer **lui-même**. Voir [agents/skills/no-git-writes/SKILL.md](agents/skills/no-git-writes/SKILL.md).
 
 ## Arborescence
 
 ```
-cosqua/
+brico/
 ├── HARNESS.md                    # Ce fichier — point d'entrée du harnais
 ├── AGENTS.md                     # Doc technique pour agents (stack, commandes, conventions)
 ├── CLAUDE.md                     # Point d'entrée Claude Code (importe AGENTS.md)
-├── .claude/                      # CLAUDE.md (rappels) + settings.json (permissions)
+├── .claude/
+│   ├── CLAUDE.md                 # Rappels Claude Code
+│   ├── settings.json             # Permissions + hooks (git-guard, post-edit, verify)
+│   ├── hooks/*.mjs               # Scripts de hook Claude Code (Node, sans dépendance)
+│   └── skills → ../agents/skills # Lien symbolique
+├── .husky/pre-commit             # lint-staged (humains)
 ├── agents/
 │   ├── harness-manifest.json     # Fichiers du harnais + déclencheurs de mise à jour
 │   └── skills/                   # Skills projet (source unique)
@@ -61,12 +67,23 @@ Voir [agents/skills/delegate-tasks/SKILL.md](agents/skills/delegate-tasks/SKILL.
 
 ## Skills projet
 
-| Skill            | Quand l'utiliser                                                                       |
-| ---------------- | -------------------------------------------------------------------------------------- |
-| `cosqua-app`     | Tout travail de code dans l'application (Next.js, Prisma, auth, i18n, tests)           |
-| `delegate-tasks` | Avant un gros travail — choisir modèle / sous-agent                                    |
-| `harness-sync`   | Après changement de `package.json`, Makefile, schéma Prisma, docker, auth, permissions |
-| `no-git-writes`  | Avant toute commande `git` / `gh` — lecture seule uniquement                           |
+| Skill                     | Quand l'utiliser                                                          |
+| ------------------------- | ------------------------------------------------------------------------- |
+| `cosqua-overview`         | Début de tâche : produit, démarrage rapide, index des skills, règles d'or |
+| `cosqua-nextjs`           | Pages, Server Actions, route handlers, chargement filtré par organisation |
+| `cosqua-auth-permissions` | Auth.js (mot de passe, GitHub), organisation courante, matrice des rôles  |
+| `cosqua-data`             | Schéma Prisma, migrations, index partiels, seed, KPI                      |
+| `cosqua-ui`               | shadcn « base-nova » (Base UI), composants partagés, responsive           |
+| `cosqua-i18n`             | next-intl, clés FR/EN, codes d'erreur traduits                            |
+| `cosqua-ai`               | Providers IA par organisation, registre AI SDK, clés chiffrées, chat      |
+| `cosqua-import`           | Import CSV/XLSX de référentiels, export CSV                               |
+| `cosqua-testing`          | `pnpm verify`, Vitest, Playwright, hooks, CI                              |
+| `delegate-tasks`          | Avant un gros travail — choisir modèle / sous-agent                       |
+| `harness-sync`            | Après changement d'un fichier structurant (voir le manifeste)             |
+| `no-git-writes`           | Avant toute commande `git` / `gh` — lecture seule uniquement              |
+
+Les skills par domaine sont courts et pointent vers les fichiers réels : les tenir à jour quand le code
+change (le manifeste associe chaque zone du code à son skill).
 
 ## Hooks Cursor
 
@@ -79,7 +96,17 @@ Configurés dans [.cursor/hooks.json](.cursor/hooks.json) :
 | `subagentStart`                        | Rappel de délégation selon le type de sous-agent                |
 | `beforeShellExecution` (`git` / `gh`)  | Refuse commit, push, add et autres écritures git/gh             |
 
-Claude Code n'exécute pas ces hooks : les mêmes règles sont dans ce fichier, dans `.claude/` et dans la règle Cursor `harness-governance.mdc` — **à appliquer manuellement**.
+## Hooks Claude Code
+
+Configurés dans [.claude/settings.json](.claude/settings.json) (scripts Node dans `.claude/hooks/`) :
+
+| Événement                                | Rôle                                                                                                   |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `PreToolUse` (`Bash`)                    | `git-guard.mjs` : refuse les écritures git/gh, même dans `cd x && git …`                               |
+| `PostToolUse` (`Edit\|Write\|MultiEdit`) | `post-edit.mjs` : prettier + eslint --fix ; erreurs ESLint renvoyées ; rappel harness-sync             |
+| `Stop`                                   | `verify.mjs` : `pnpm verify` doit être vert (sauté si l'arbre n'a pas changé depuis le dernier succès) |
+
+Le rappel harness-sync lit le même manifeste que le hook Cursor `harness-sync-check.py`.
 
 ## Quand mettre à jour le harnais
 
@@ -94,13 +121,14 @@ Mettre alors à jour `agents/harness-manifest.json`, le skill concerné, `.curso
 
 ## Checklist agent (fin de tâche)
 
-- [ ] `make check` (lint + typecheck + tests unitaires) ; `make e2e` si un parcours UI a changé
+- [ ] `make check` (= `pnpm verify` : typecheck + format + lint + tests unitaires, imposé par le hook `Stop`) ; `make e2e` si un parcours UI a changé
+- [ ] Nouvelle fonctionnalité visible : un scénario Playwright ; nouvelle logique pure : un test Vitest
 - [ ] Clés de traduction ajoutées en FR **et** EN
 - [ ] Toute nouvelle Server Action passe par `requirePermission` + chargement filtré par organisation
-- [ ] Fichier structurant modifié : harnais à jour, ou « non nécessaire » justifié
+- [ ] Fichier structurant modifié : harnais à jour (dont le skill du domaine), ou « non nécessaire » justifié
 - [ ] Diff minimal, code en anglais
 - [ ] Aucune commande git/gh en écriture exécutée par l'agent
 
 ## Évolution du harnais
 
-Nouveau skill : `agents/skills/<nom>/SKILL.md`. Nouvelle règle Cursor : `.cursor/rules/<nom>.mdc`. Enregistrer les nouveaux chemins dans `agents/harness-manifest.json`.
+Nouveau skill : `agents/skills/<nom>/SKILL.md` (frontmatter `name` + `description` qui dit **quand** l'utiliser), puis l'ajouter à `cosqua-overview` et au tableau ci-dessus. Nouvelle règle Cursor : `.cursor/rules/<nom>.mdc`. Enregistrer les nouveaux chemins dans `agents/harness-manifest.json`.

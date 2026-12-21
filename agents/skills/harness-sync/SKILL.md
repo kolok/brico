@@ -7,7 +7,7 @@ description: Determines whether COSQUA agent harness files must be updated after
 
 ## Quand appliquer ce skill
 
-- Le hook `harness-sync-check` a ajouté un rappel au contexte (Cursor).
+- Le hook `harness-sync-check` (Cursor) ou `post-edit.mjs` (Claude Code) a ajouté un rappel au contexte.
 - Vous venez de modifier un fichier qui correspond à un `pattern` de [agents/harness-manifest.json](../../harness-manifest.json).
 - Vous ajoutez une commande Make, une variable d'environnement, une dépendance majeure ou un workflow CI.
 
@@ -21,7 +21,9 @@ description: Determines whether COSQUA agent harness files must be updated after
 
 ## Fichiers du harnais
 
-`HARNESS.md`, `AGENTS.md`, `CLAUDE.md`, `.claude/*`, `agents/harness-manifest.json`, `agents/skills/**/SKILL.md`, `.cursor/hooks.json`, `.cursor/hooks/*`, `.cursor/rules/*.mdc`.
+`HARNESS.md`, `AGENTS.md`, `CLAUDE.md`, `.claude/CLAUDE.md`, `.claude/settings.json`, `.claude/hooks/*.mjs`, `agents/harness-manifest.json`, `agents/skills/**/SKILL.md` (dont les skills par domaine `cosqua-*`), `.cursor/hooks.json`, `.cursor/hooks/*`, `.cursor/rules/*.mdc`, `.husky/pre-commit`.
+
+Un skill de domaine qui cite un chemin, une fonction ou une commande disparue est un bug : le corriger dans la même session.
 
 ## Sortie attendue
 

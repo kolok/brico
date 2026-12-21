@@ -2,7 +2,11 @@
 SHELL := /bin/sh
 .DEFAULT_GOAL := help
 
-.PHONY: help setup env install db-up db-down db-logs db-reset wait-db migrate migrate-dev generate seed dev build start test test-watch e2e e2e-install docker-up docker-down lint format typecheck check clean
+# pnpm (version pinned by "packageManager" in package.json). Falls back to
+# Corepack, bundled with Node 22, when pnpm is not installed globally.
+PNPM := $(shell command -v pnpm >/dev/null 2>&1 && echo pnpm || echo corepack pnpm)
+
+.PHONY: help setup env install db-up db-down db-logs db-reset wait-db migrate migrate-dev generate seed dev build start test test-watch e2e e2e-install docker-up docker-down lint lint-fix format format-check fix typecheck verify check clean
 
 help: ## Show this help
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -13,9 +17,8 @@ setup: env install db-up wait-db migrate seed ## First-time setup: .env, deps, d
 env: ## Create .env from .env.example and generate secrets
 	@./scripts/init-env.sh
 
-install: ## Install npm dependencies and generate the Prisma client
-	npm ci
-	npx prisma generate
+install: ## Install dependencies (pnpm, frozen lockfile) and generate the Prisma client
+	$(PNPM) install --frozen-lockfile
 
 db-up: ## Start PostgreSQL (docker compose)
 	docker compose up -d db
@@ -30,40 +33,40 @@ db-logs: ## Stream database logs
 	docker compose logs -f db
 
 db-reset: ## Drop the database, re-apply migrations and seed (destructive)
-	npx prisma migrate reset --force
+	$(PNPM) exec prisma migrate reset --force
 
 migrate: ## Apply migrations (production-safe)
-	npx prisma migrate deploy
+	$(PNPM) exec prisma migrate deploy
 
 migrate-dev: ## Create a new migration from schema changes (name=<migration_name>)
-	npx prisma migrate dev $(if $(name),--name $(name),)
+	$(PNPM) exec prisma migrate dev $(if $(name),--name $(name),)
 
 generate: ## Regenerate the Prisma client
-	npx prisma generate
+	$(PNPM) exec prisma generate
 
 seed: ## Seed the super-admin, demo organization and sample library
-	npx prisma db seed
+	$(PNPM) exec prisma db seed
 
 dev: db-up wait-db ## Start the database and the Next.js dev server
-	npm run dev
+	$(PNPM) dev
 
 build: ## Production build
-	npm run build
+	$(PNPM) build
 
 start: ## Start the production server (after build)
-	npm run start
+	$(PNPM) start
 
 test: ## Unit tests (Vitest)
-	npm run test
+	$(PNPM) test
 
 test-watch: ## Unit tests in watch mode
-	npm run test:watch
+	$(PNPM) test:watch
 
 e2e-install: ## Download the Playwright browser (once)
-	npx playwright install chromium
+	$(PNPM) exec playwright install chromium
 
 e2e: db-up wait-db ## End-to-end tests (Playwright; starts its own dev server on :3100)
-	npm run e2e
+	$(PNPM) e2e
 
 docker-up: env ## Run the whole app in Docker (db + migrations/seed + app on :3000)
 	docker compose --profile app up --build -d
@@ -72,15 +75,27 @@ docker-down: ## Stop the Docker app and database
 	docker compose --profile app down
 
 lint: ## ESLint
-	npm run lint
+	$(PNPM) lint
 
-format: ## Prettier
-	npm run format
+lint-fix: ## ESLint with auto-fix
+	$(PNPM) lint:fix
+
+format: ## Prettier (write)
+	$(PNPM) format
+
+format-check: ## Prettier (check only)
+	$(PNPM) format:check
+
+fix: ## Auto-fix: Prettier + ESLint --fix
+	$(PNPM) format && $(PNPM) lint:fix
 
 typecheck: ## TypeScript
-	npm run typecheck
+	$(PNPM) typecheck
 
-check: lint typecheck test ## Lint + typecheck + unit tests
+verify: ## Typecheck + format check + lint + unit tests (same as the agent Stop hook)
+	$(PNPM) verify
+
+check: verify ## Alias for verify (pre-push / CI)
 
 clean: ## Remove build artefacts
 	rm -rf .next coverage test-results playwright-report tsconfig.tsbuildinfo

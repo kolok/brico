@@ -9,6 +9,9 @@ playwright-report
 coverage
 .git
 .claude
+.github
+.husky
+.vscode
 .cursor
 agents
 *.md

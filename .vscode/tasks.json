@@ -1,0 +1,44 @@
+{
+  // Shortcuts to the Makefile targets (Terminal > Run Task).
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "dev",
+      "type": "shell",
+      "command": "make dev",
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    { "label": "db-up", "type": "shell", "command": "make db-up", "problemMatcher": [] },
+    {
+      "label": "check (lint + typecheck + tests)",
+      "type": "shell",
+      "command": "make check",
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": ["$tsc", "$eslint-stylish"]
+    },
+    {
+      "label": "e2e",
+      "type": "shell",
+      "command": "make e2e",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "migrate-dev",
+      "type": "shell",
+      "command": "make migrate-dev name=${input:migrationName}",
+      "problemMatcher": []
+    },
+    {
+      "label": "prisma studio",
+      "type": "shell",
+      "command": "pnpm exec prisma studio",
+      "isBackground": true,
+      "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    { "id": "migrationName", "type": "promptString", "description": "Migration name (snake_case)" }
+  ]
+}

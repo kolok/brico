@@ -1,39 +1,91 @@
-# https://docs.github.com/github/administering-a-repository/configuration-options-for-dependency-updates
+# https://docs.github.com/code-security/dependabot/working-with-dependabot/dependabot-options-reference
 
 version: 2
 updates:
-  - package-ecosystem: "uv"
-    directory: "/webapp/"
+  # pnpm (the "npm" ecosystem covers pnpm-lock.yaml)
+  - package-ecosystem: "npm"
+    directory: "/"
     schedule:
       interval: "weekly"
       day: "monday"
       time: "04:00" # UTC
     groups:
-      pydantic-ai:
+      next:
         patterns:
-          - "pydantic-ai"
-          - "pydantic-ai-examples"
+          - "next"
+          - "eslint-config-next"
+          - "@next/*"
+      react:
+        patterns:
+          - "react"
+          - "react-dom"
+          - "@types/react"
+          - "@types/react-dom"
+      prisma:
+        patterns:
+          - "prisma"
+          - "@prisma/*"
+      ai-sdk:
+        patterns:
+          - "ai"
+          - "@ai-sdk/*"
+      auth:
+        patterns:
+          - "next-auth"
+          - "@auth/*"
+      tailwind:
+        patterns:
+          - "tailwindcss"
+          - "@tailwindcss/*"
+          - "prettier-plugin-tailwindcss"
+          - "tw-animate-css"
+      lint:
+        patterns:
+          - "*eslint*"
+          - "prettier"
+      tests:
+        patterns:
+          - "vitest"
+          - "@vitejs/*"
+          - "vite-tsconfig-paths"
+          - "@playwright/test"
+      types:
+        patterns:
+          - "@types/*"
+        exclude-patterns:
+          - "@types/react"
+          - "@types/react-dom"
     cooldown:
       default-days: 7
-  - package-ecosystem: "npm"
-    directory: "/webapp/"
+
+  - package-ecosystem: "docker"
+    directory: "/"
     schedule:
       interval: "weekly"
       day: "monday"
       time: "05:00" # UTC
-    groups:
-      parcel:
-        patterns:
-          - "@parcel/*"
-          - "parcel"
-      jest:
-        patterns:
-          - "*jest*"
-      eslint:
-        patterns:
-          - "*eslint*"
+    ignore:
+      # Stay on the Node LTS line pinned in .nvmrc
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
+      # Major Postgres upgrades need a dump/restore
+      - dependency-name: "postgres"
+        update-types: ["version-update:semver-major"]
     cooldown:
       default-days: 7
+
+  - package-ecosystem: "docker-compose"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "05:00" # UTC
+    ignore:
+      - dependency-name: "postgres"
+        update-types: ["version-update:semver-major"]
+    cooldown:
+      default-days: 7
+
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:

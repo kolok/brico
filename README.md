@@ -6,10 +6,10 @@ avec un assistant IA multi-provider configuré par organisation.
 
 ## Démarrage rapide
 
-Prérequis : **Node 22** (`nvm use`), **Docker**, `make`, `openssl`.
+Prérequis : **Node 22** (`nvm use`), **pnpm** (`corepack enable`, version fixée par `packageManager` dans `package.json`), **Docker**, `make`, `openssl`.
 
 ```bash
-make setup   # .env + secrets, npm ci, PostgreSQL (Docker), migrations, seed
+make setup   # .env + secrets, pnpm install, PostgreSQL (Docker), migrations, seed
 make dev     # http://localhost:3000
 ```
 
@@ -61,7 +61,8 @@ Tout est dans [`.env.example`](.env.example) :
 
 ```bash
 make help          # toutes les commandes
-make check         # lint + typecheck + tests unitaires
+make check         # typecheck + format + lint + tests unitaires (= pnpm verify)
+make fix           # corrige le formatage (prettier) et ce qu'ESLint sait corriger
 make e2e-install   # une fois : navigateur Playwright
 make e2e           # tests end-to-end (serveur de dev sur :3100)
 make migrate-dev name=<nom>   # nouvelle migration après modification de prisma/schema.prisma
@@ -70,6 +71,19 @@ make db-reset      # réinitialise la base (destructif)
 
 Stack : Next.js 16, TypeScript, Prisma 7 + PostgreSQL 17, Auth.js v5, Tailwind CSS v4 + shadcn/ui
 (Base UI), next-intl, Vercel AI SDK, Vitest, Playwright.
+
+Un hook git `pre-commit` (husky + lint-staged, installé par `pnpm install`) formate et lint les fichiers
+indexés.
+
+## CI et publication
+
+- [`ci.yml`](.github/workflows/ci.yml) (push sur `main`, pull requests) : job `verify` (format, lint, typecheck,
+  tests unitaires, audit des dépendances), puis job `e2e` sur Postgres 17 (migrations, détection de migration
+  manquante, seed, Playwright).
+- [`release.yml`](.github/workflows/release.yml) : après une CI verte sur `main` (ou à la main), construit et
+  publie sur GHCR `ghcr.io/<owner>/cosqua` (serveur) et `ghcr.io/<owner>/cosqua-migrate` (migrations + seed),
+  taggées par SHA et `latest`. Si le secret `INFRA_DISPATCH_TOKEN` est défini, demande ensuite le déploiement à
+  `kolok/kimsufi-infra` (événement `deploy-cosqua`).
 
 Architecture, conventions et dépannage : [AGENTS.md](AGENTS.md). Harnais pour agents IA (Claude Code,
 Cursor) : [HARNESS.md](HARNESS.md).

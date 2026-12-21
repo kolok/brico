@@ -2,19 +2,23 @@
   "name": "cosqua",
   "version": "0.1.0",
   "private": true,
+  "packageManager": "pnpm@11.2.2",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "lint:fix": "eslint --fix",
     "typecheck": "next typegen && tsc --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test",
+    "verify": "pnpm typecheck && pnpm format:check && pnpm lint && pnpm test",
     "postinstall": "prisma generate",
-    "db:seed": "prisma db seed"
+    "db:seed": "prisma db seed",
+    "prepare": "husky"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.125",
@@ -63,6 +67,8 @@
     "dotenv": "^18.0.10",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.0",
     "prettier": "^3.10.3",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "prisma": "^7.10.1",
@@ -73,12 +79,14 @@
     "vite-tsconfig-paths": "^6.1.1",
     "vitest": "^5.1.2"
   },
-  "overrides": {
-    "nodemailer": "^10.6.8",
-    "effect": "^3.22.6",
-    "postcss-selector-parser": "^6.1.5 || ^7.0.0"
-  },
   "engines": {
     "node": ">=22"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,mts,mjs}": [
+      "prettier --write",
+      "eslint --fix"
+    ],
+    "*.{json,md,css,yml,yaml}": "prettier --write"
   }
 }

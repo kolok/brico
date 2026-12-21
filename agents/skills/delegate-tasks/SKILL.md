@@ -26,11 +26,11 @@ Touche-t-elle auth, permissions, schéma Prisma, import, IA, perf ou plusieurs d
 
 ## Cursor
 
-| Besoin            | Action                                       |
-| ----------------- | -------------------------------------------- |
-| Trouver du code   | `Task` + `explore`, rapide                   |
-| Fix ciblé + tests | Shell `make check` / `npx vitest run <file>` |
-| Revue sécurité    | Skill ou sous-agent dédié                    |
+| Besoin            | Action                                             |
+| ----------------- | -------------------------------------------------- |
+| Trouver du code   | `Task` + `explore`, rapide                         |
+| Fix ciblé + tests | Shell `make check` / `pnpm exec vitest run <file>` |
+| Revue sécurité    | Skill ou sous-agent dédié                          |
 
 Choisir un modèle **fast** quand l'UI le propose pour un sous-agent.
 
