@@ -17,8 +17,12 @@ _add images or code examples here_
 Things to do before requesting a review:
 
 - [ ] I have thoroughly reviewed my code
+- [ ] `make check` passes locally (and `make e2e` if a UI flow changed)
 - [ ] CI passes
-- [ ] In case of adding environment variables, I have updated the `.env.template`
+- [ ] New UI text is translated in `messages/fr.json` **and** `messages/en.json`
+- [ ] New Server Actions check permissions (`requirePermission`) and scope data to the organization
+- [ ] Schema changes come with a Prisma migration (`make migrate-dev name=…`)
+- [ ] In case of adding environment variables, I have updated `.env.example`
 - [ ] I have added tests that cover the new code
 
 <!-- if needed

@@ -7,42 +7,40 @@ description: Routes agent work to lighter models or specialized subagents for si
 
 ## Principe
 
-Les **tâches simples** sont déléguées à des **modèles moins puissants mais suffisants**, ou à des **sous-agents spécialisés**, pour préserver le modèle principal pour l’architecture et les changements à risque.
+Les **tâches simples** sont déléguées à des **modèles moins puissants mais suffisants**, ou à des **sous-agents spécialisés**, pour préserver le modèle principal pour l'architecture et les changements à risque.
 
 ## Décision rapide
 
 ```
-La tâche est-elle mécanique et vérifiable (lint, format, un test, grep, find file) ?
-  → OUI : modèle rapide / shell direct / explore quick
+La tâche est-elle mécanique et vérifiable (lint, format, un test, grep, traduction) ?
+  → OUI : modèle rapide / shell direct / explore rapide
   → NON : continuer
 
-La tâche est-elle une exploration large sans écriture ?
-  → OUI : subagent explore (quick ou medium)
+Est-ce une exploration large sans écriture ?
+  → OUI : sous-agent explore
   → NON : continuer
 
-La tâche touche-t-elle auth, migrations, perf, API publique, multi-app ?
-  → OUI : modèle principal + AGENTS.md du composant
+Touche-t-elle auth, permissions, schéma Prisma, import, IA, perf ou plusieurs domaines ?
+  → OUI : modèle principal + AGENTS.md
 ```
 
 ## Cursor
 
-| Besoin                  | Action                                              |
-| ----------------------- | --------------------------------------------------- |
-| Trouver du code         | `Task` + `explore`, thoroughness `quick`            |
-| PR CI                   | `Task` + `ci-investigator`                          |
-| Revue sécurité demandée | skill `review-security` ou subagent dédié           |
-| Fix one-liner + tests   | Shell `make test` / `pytest` ciblé, pas de refactor |
+| Besoin            | Action                                             |
+| ----------------- | -------------------------------------------------- |
+| Trouver du code   | `Task` + `explore`, rapide                         |
+| Fix ciblé + tests | Shell `make check` / `pnpm exec vitest run <file>` |
+| Revue sécurité    | Skill ou sous-agent dédié                          |
 
-Choisir un modèle **fast** lorsque l’UI propose plusieurs modèles pour un sous-agent.
+Choisir un modèle **fast** quand l'UI le propose pour un sous-agent.
 
 ## Claude Code
 
-- Limiter les lectures : chercher puis lire 3–5 fichiers pertinents.
-- Ne pas réécrire le monorepo dans un seul message ; plan court puis edits.
-- Même tableau de décision que ci-dessus.
+- Chercher puis lire 3 à 5 fichiers pertinents, pas tout `src/`.
+- Plan court, puis edits ; `make check` à la fin.
 
 ## Exemples
 
-**Déléguer** : « Où est défini `ProjectAuditView` ? », `make format`, « lance pytest sur test_prompt.py ».
+**Déléguer** : « Où est définie `getAuditForOrg` ? », `make format`, « ajoute la clé de traduction X en FR/EN ».
 
-**Ne pas déléguer** : nouveau flux d’autorisation, refactor modèles + migrations, changement Turbo/Stimulus transversal.
+**Ne pas déléguer** : nouveau rôle ou permission, changement de schéma + migration, refonte de l'import, nouveau provider IA.

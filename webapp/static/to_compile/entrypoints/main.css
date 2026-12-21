@@ -1,5 +1,0 @@
-@import "tailwindcss";
-
-@import "../css/base.css" layer(base);
-
-@config '../../../tailwind.config.js';

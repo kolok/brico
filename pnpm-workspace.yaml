@@ -1,0 +1,24 @@
+# pnpm settings (single-package repository).
+
+# Dependencies allowed to run install scripts (pnpm blocks the others).
+# Prisma downloads its engines; esbuild (used by tsx for the seed) checks its binary.
+# @swc/core and @parcel/watcher only serve next-intl's message extractor, unused here.
+allowBuilds:
+  "@prisma/engines": true
+  prisma: true
+  esbuild: true
+  "@swc/core": false
+  "@parcel/watcher": false
+
+# Pin transitive dependencies to patched versions (see `pnpm audit`).
+overrides:
+  nodemailer: ^10.6.8
+  effect: ^3.22.6
+  postcss-selector-parser: ^6.1.5 || ^7.0.0
+
+# eslint-config-next's plugins do not declare ESLint 10 yet (they work with it);
+# @tailwindcss/typography's range wrongly rejects Tailwind 4.
+peerDependencyRules:
+  allowedVersions:
+    eslint: "10"
+    tailwindcss: "4"

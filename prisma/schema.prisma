@@ -1,0 +1,370 @@
+// COSQUA data model.
+// After editing: `make migrate-dev name=<change>` to create a migration.
+
+generator client {
+  provider        = "prisma-client"
+  output          = "../src/generated/prisma"
+  previewFeatures = ["partialIndexes"]
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Auth (Auth.js tables + password support)
+// ---------------------------------------------------------------------------
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  image         String?
+  passwordHash  String?
+  isSuperAdmin  Boolean   @default(false)
+  locale        String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  accounts            Account[]
+  sessions            Session[]
+  memberships         Membership[]
+  comments            Comment[]
+  aiSessions          AiSession[]
+  passwordResetTokens PasswordResetToken[]
+  updatedCriteria     ProjectAuditCriterion[]
+}
+
+model Account {
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, providerAccountId])
+}
+
+model Session {
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@id([identifier, token])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ---------------------------------------------------------------------------
+// Organizations & access control
+// ---------------------------------------------------------------------------
+
+enum Role {
+  ADMIN
+  WRITER
+  READER
+}
+
+model Organization {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  slug        String   @unique
+  description String   @default("")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  memberships Membership[]
+  projects    Project[]
+  tags        Tag[]
+  libraries   AuditLibrary[]
+  aiProviders AIProvider[]
+}
+
+/// A user's role in an organization. At most one default membership per user.
+model Membership {
+  id             String   @id @default(cuid())
+  userId         String
+  organizationId String
+  role           Role     @default(READER)
+  isDefault      Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, organizationId])
+  @@unique([userId], map: "Membership_one_default_per_user", where: { isDefault: true })
+  @@index([organizationId])
+}
+
+// ---------------------------------------------------------------------------
+// Projects
+// ---------------------------------------------------------------------------
+
+model Project {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  slug           String
+  description    String   @default("")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  resources    Resource[]
+  audits       ProjectAudit[]
+
+  @@unique([organizationId, name])
+  @@unique([organizationId, slug])
+}
+
+enum ResourceType {
+  FRONTEND_CODE
+  BACKEND_CODE
+  INFRASTRUCTURE
+  TECHNICAL_DOCUMENTATION
+  BUSINESS_DOCUMENTATION
+}
+
+model Resource {
+  id          String       @id @default(cuid())
+  projectId   String
+  name        String
+  type        ResourceType
+  url         String       @default("")
+  description String       @default("")
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+}
+
+// ---------------------------------------------------------------------------
+// Quality frameworks (libraries) — organizationId NULL means global
+// ---------------------------------------------------------------------------
+
+/// organizationId NULL = global tag (partial unique index on slug for globals).
+model Tag {
+  id             String   @id @default(cuid())
+  organizationId String?
+  name           String
+  slug           String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization?  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  libraries    AuditLibrary[]
+  criteria     Criterion[]
+
+  @@unique([organizationId, slug])
+  @@unique([slug], map: "Tag_global_slug_key", where: { organizationId: null })
+}
+
+/// organizationId NULL = global library (managed by super-admins).
+model AuditLibrary {
+  id             String   @id @default(cuid())
+  organizationId String?
+  name           String
+  slug           String
+  description    String   @default("")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization?  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  tags         Tag[]
+  criteria     Criterion[]
+  audits       ProjectAudit[]
+
+  @@unique([organizationId, slug])
+  @@unique([organizationId, name])
+  @@unique([slug], map: "AuditLibrary_global_slug_key", where: { organizationId: null })
+  @@unique([name], map: "AuditLibrary_global_name_key", where: { organizationId: null })
+}
+
+model Criterion {
+  id          String   @id @default(cuid())
+  libraryId   String
+  publicId    String
+  name        String
+  description String   @default("")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  library       AuditLibrary            @relation(fields: [libraryId], references: [id], onDelete: Cascade)
+  tags          Tag[]
+  auditCriteria ProjectAuditCriterion[]
+
+  @@unique([libraryId, publicId])
+}
+
+// ---------------------------------------------------------------------------
+// Audits
+// ---------------------------------------------------------------------------
+
+enum AuditStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+model ProjectAudit {
+  id        String      @id @default(cuid())
+  projectId String
+  libraryId String
+  status    AuditStatus @default(ACTIVE)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  project  Project                 @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  library  AuditLibrary            @relation(fields: [libraryId], references: [id], onDelete: Cascade)
+  criteria ProjectAuditCriterion[]
+
+  @@index([projectId])
+}
+
+enum CriterionStatus {
+  NOT_HANDLED_YET
+  NOT_COMPLIANT
+  PARTIALLY_COMPLIANT
+  COMPLIANT
+  NOT_APPLICABLE
+}
+
+model ProjectAuditCriterion {
+  id          String          @id @default(cuid())
+  auditId     String
+  criterionId String
+  status      CriterionStatus @default(NOT_HANDLED_YET)
+  updatedById String?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  audit      ProjectAudit @relation(fields: [auditId], references: [id], onDelete: Cascade)
+  criterion  Criterion    @relation(fields: [criterionId], references: [id], onDelete: Cascade)
+  updatedBy  User?        @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+  comments   Comment[]
+  aiSessions AiSession[]
+
+  @@unique([auditId, criterionId])
+  @@index([auditId, status])
+}
+
+model Comment {
+  id               String   @id @default(cuid())
+  userId           String
+  auditCriterionId String
+  body             String
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  user           User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  auditCriterion ProjectAuditCriterion @relation(fields: [auditCriterionId], references: [id], onDelete: Cascade)
+
+  @@index([auditCriterionId, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// AI
+// ---------------------------------------------------------------------------
+
+enum AIProviderType {
+  ANTHROPIC
+  OPENAI
+  MISTRAL
+  GOOGLE
+  OPENAI_COMPATIBLE
+}
+
+/// An AI provider configured for an organization. The API key is encrypted
+/// (AES-256-GCM, see src/lib/crypto.ts) and never sent to the client.
+/// At most one default provider per organization.
+model AIProvider {
+  id              String         @id @default(cuid())
+  organizationId  String
+  name            String
+  type            AIProviderType
+  apiKeyEncrypted String?
+  baseUrl         String?
+  models          String[]
+  defaultModel    String
+  enabled         Boolean        @default(true)
+  isDefault       Boolean        @default(false)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  sessions     AiSession[]
+
+  @@unique([organizationId, name])
+  @@unique([organizationId], map: "AIProvider_one_default_per_org", where: { isDefault: true })
+}
+
+model AiSession {
+  id               String   @id @default(cuid())
+  auditCriterionId String
+  userId           String
+  aiProviderId     String?
+  model            String
+  title            String   @default("")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  auditCriterion ProjectAuditCriterion @relation(fields: [auditCriterionId], references: [id], onDelete: Cascade)
+  user           User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  aiProvider     AIProvider?           @relation(fields: [aiProviderId], references: [id], onDelete: SetNull)
+  messages       AiMessage[]
+
+  @@index([auditCriterionId, createdAt])
+}
+
+enum AiMessageRole {
+  USER
+  ASSISTANT
+  ERROR
+}
+
+model AiMessage {
+  id        String        @id @default(cuid())
+  sessionId String
+  role      AiMessageRole
+  content   String
+  createdAt DateTime      @default(now())
+
+  session AiSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, createdAt])
+}

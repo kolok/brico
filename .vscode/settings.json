@@ -1,67 +1,57 @@
 {
-    "python.defaultInterpreterPath": "${workspaceFolder}/webapp/.venv/bin/python",
-    "editor.codeActionsOnSave": {
-        "source.organizeImports": "explicit"
-    },
-    "python.testing.unittestEnabled": false,
-    "python.testing.pytestEnabled": true,
-    "python.testing.pytestArgs": [
-        "webapp"
-    ],
-    "files.associations": {
-        "*.html": "django-html"
-    },
-    "python.analysis.extraPaths": [
-        "./dags"
-    ],
-    "python.analysis.typeCheckingMode": "basic",
-    "[django-html]": {
-        "editor.formatOnSave": false,
-        "tailwindCSS.experimental.classRegex": ["class=['\"]([^'\"]*)"]
-    },
-    "[css]": {
-        "editor.defaultFormatter": "esbenp.prettier-vscode"
-    },
-    "[html]": {
-        "editor.defaultFormatter": "esbenp.prettier-vscode",
-        "tailwindCSS.experimental.classRegex": ["class=['\"]([^'\"]*)"]
-    },
-    "[json]": {
-        "editor.defaultFormatter": "esbenp.prettier-vscode"
-    },
-    "[javascript]": {
-        "editor.defaultFormatter": "esbenp.prettier-vscode",
-        "editor.formatOnSave": true,
-        "editor.codeActionsOnSave": {
-            "source.fixAll.eslint": "explicit"
-        }
-    },
-    "[python]": {
-        "editor.defaultFormatter": "ms-python.black-formatter",
-        "editor.formatOnSave": true,
-        "editor.codeActionsOnSave": {
-            "source.fixAll.ruff": "explicit",
-            "source.organizeImports.ruff": "explicit"
-        }
-    },
-    "[typescript]": {
-        "editor.defaultFormatter": "esbenp.prettier-vscode",
-        "editor.formatOnSave": true,
-        "editor.codeActionsOnSave": {
-            "source.fixAll.eslint": "explicit"
-        }
-    },
-    "[yaml]": {
-        "editor.defaultFormatter": "esbenp.prettier-vscode"
-    },
-    "tailwindCSS.includeLanguages": {
-        "xsl": "html"
-    },
-    "[javascript][typescript]": {
-        "editor.codeActionsOnSave": {
-            "source.fixAll.eslint": "explicit"
-        }
-    },
-    "ruff.configuration": "${workspaceFolder}/webapp/pyproject.toml",
-    "java.configuration.updateBuildConfiguration": "interactive"
+  // TypeScript from the project (same version as `pnpm typecheck`)
+  "typescript.tsdk": "node_modules/typescript/lib",
+  "typescript.enablePromptUseWorkspaceTsdk": true,
+  "typescript.preferences.importModuleSpecifier": "non-relative",
+  "js/ts.implicitProjectConfig.checkJs": false,
+
+  // Formatting: Prettier on save, ESLint fixes on save
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "editor.formatOnSave": true,
+  "editor.codeActionsOnSave": {
+    "source.fixAll.eslint": "explicit"
+  },
+  "prettier.requireConfig": true,
+  "eslint.useFlatConfig": true,
+  "[prisma]": {
+    "editor.defaultFormatter": "Prisma.prisma"
+  },
+  "[makefile]": {
+    "editor.insertSpaces": false,
+    "editor.formatOnSave": false
+  },
+
+  // Tailwind CSS v4 (CSS-first config in src/app/globals.css) + class helpers
+  "files.associations": {
+    "*.css": "tailwindcss"
+  },
+  "tailwindCSS.experimental.configFile": "src/app/globals.css",
+  "tailwindCSS.classFunctions": ["cn", "cva"],
+
+  // next-intl messages (messages/fr.json is the reference locale)
+  "i18n-ally.localesPaths": ["messages"],
+  "i18n-ally.keystyle": "nested",
+  "i18n-ally.sourceLanguage": "fr",
+  "i18n-ally.displayLanguage": "fr",
+  "i18n-ally.enabledFrameworks": ["next-intl"],
+
+  // pnpm
+  "npm.packageManager": "pnpm",
+
+  // Keep generated code out of search and the file watcher
+  "search.exclude": {
+    "**/node_modules": true,
+    ".next": true,
+    "src/generated": true,
+    "pnpm-lock.yaml": true,
+    "test-results": true,
+    "playwright-report": true
+  },
+  "files.watcherExclude": {
+    "**/.next/**": true,
+    "**/src/generated/**": true
+  },
+  "files.readonlyInclude": {
+    "src/generated/**": true
+  }
 }

@@ -1,0 +1,17 @@
+---
+description: Next.js / Prisma / Auth.js conventions when editing COSQUA application code
+globs: src/**/*,prisma/**/*,messages/**/*,tests/**/*
+alwaysApply: false
+---
+
+# Application (rappel)
+
+Détail : [AGENTS.md](../../AGENTS.md). Skills par domaine : `cosqua-overview` (index), `cosqua-nextjs`,
+`cosqua-auth-permissions`, `cosqua-data`, `cosqua-ui`, `cosqua-i18n`, `cosqua-ai`, `cosqua-import`, `cosqua-testing`.
+
+- Next.js 16 : `proxy.ts` (ex-middleware), `PageProps<"/route">`, docs dans `node_modules/next/dist/docs/`.
+- Server Actions : `runAction()` + `requirePermission(action)` + chargement filtré par organisation (`src/server/data/scoped.ts`).
+- shadcn « base-nova » = **Base UI** : `render={<Link/>}` (pas `asChild`) ; pas de dialogue monté dans un menu déroulant.
+- Textes : clés dans `messages/fr.json` **et** `messages/en.json`.
+- Responsive : vérifier à 390 px.
+- Qualité : `make check` (= `pnpm verify` : typecheck + format + lint + tests) ; `make fix` ; parcours UI : `make e2e`.

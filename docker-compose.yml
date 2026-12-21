@@ -1,19 +1,53 @@
----
+name: cosqua
+
 services:
-  cosqua-db:
-    image: postgres
-    # set shared memory limit when using docker-compose
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
     shm_size: 128mb
     environment:
-      - POSTGRES_USER=cosqua
-      - POSTGRES_PASSWORD=cosqua
-      - POSTGRES_DB=cosqua
-    volumes:
-      - ./pgdata:/var/lib/postgresql:delegated
-    expose:
-      - 5432
+      POSTGRES_USER: ${POSTGRES_USER:-cosqua}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cosqua}
+      POSTGRES_DB: ${POSTGRES_DB:-cosqua}
     ports:
-      - 5432:5432
+      - "${DB_PORT:-5433}:5432"
+    volumes:
+      - cosqua-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # Full containerised app (optional): `make docker-up`
+  # (= docker compose --profile app up --build). Migrations and seed run first.
+  migrate:
+    profiles: ["app"]
+    build:
+      context: .
+      target: migrate
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-cosqua}:${POSTGRES_PASSWORD:-cosqua}@db:5432/${POSTGRES_DB:-cosqua}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    profiles: ["app"]
+    build:
+      context: .
+      target: runner
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-cosqua}:${POSTGRES_PASSWORD:-cosqua}@db:5432/${POSTGRES_DB:-cosqua}
+      AUTH_URL: http://localhost:${APP_PORT:-3000}
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
 
 volumes:
-  pgdata:
+  cosqua-pgdata:
